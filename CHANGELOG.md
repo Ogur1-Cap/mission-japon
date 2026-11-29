@@ -1,5 +1,8 @@
 # Journal des versions
 
+## 2.7.4 · 29 novembre 2026
+- **La bonne réponse s’affiche toujours après une erreur** : dans « Katakana / Hiragana · écris la lecture », une faute affichait seulement « Pas tout à fait. » sans la réponse. Maintenant, après chaque erreur de la leçon du jour (tous les types d’exercice), l’appli montre ta réponse, la bonne réponse et le kana avec sa lecture, plus le bouton son
+
 ## 2.7.3 · 27 novembre 2026
 - **Prononciation des kanji corrigée** : le bouton son lisait mal certains kanji seuls (三 « san » et 四 « yon » sortaient « ni » sur Android). Chaque kanji du lexique est maintenant envoyé à la voix dans sa lecture en kana (さん, よん, きた, おす…), donc la voix dit exactement la lecture affichée
 - Sur Android, un nouveau son ne rejoue plus le mot précédent quand on appuie pendant qu'un autre est encore lu
