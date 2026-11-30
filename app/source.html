@@ -798,7 +798,7 @@ let toastT; const toast = m => { const t = $("toast"); t.textContent = m; t.clas
 
 /* ---------- data ---------- */
 const DEPART = new Date(2027, 1, 18);
-const APP_VERSION = "2.7.3";
+const APP_VERSION = "2.7.4";
 const CLOUD = !window.claude;
 /* ---------- journal léger (supervision : activité + erreurs, lu par l'alerte bug et le bilan du lundi) ---------- */
 let jrQ = (() => { try { return JSON.parse(localStorage.getItem("mj.jr") || "[]"); } catch (e) { return []; } })(), jrBusy = false; const jrSeen = {};
@@ -1132,7 +1132,7 @@ function buildCard(id) {
   if (it.cat === "kana") {
     const pool = Object.values(ITEMS).filter(x => x.cat === "kana" && x.script === it.script);
     const script = it.script === "h" ? "Hiragana" : "Katakana";
-    if (b >= 3 && Math.random() < .45) return { id, kind: script + " · écris la lecture", type: "type", prompt: it.c, answer: it.ro, sub: "Tape la lecture en rōmaji" };
+    if (b >= 3 && Math.random() < .45) return { id, kind: script + " · écris la lecture", type: "type", prompt: it.c, answer: it.ro, sub: "Tape la lecture en rōmaji", reveal: it.c + " = " + it.ro, speak: it.c };
     if (b >= 2 && Math.random() < .35) {
       const opts = shuffle([it, ...pick(pool, 3, x => x.ro === it.ro)]);
       return { id, kind: script + " · trouve le kana", type: "choose", prompt: it.ro, promptCls: "mid", opts: opts.map(o => ({ label: o.c, ok: o.id === it.id, big: true })), reveal: it.c + " = " + it.ro };
@@ -1548,9 +1548,9 @@ function answer(ok, btn) {
     if (ok) { const f = h("div", { class: "float jp", "aria-hidden": "true" }, ["正解！", "いいね！", "すごい！"][Math.floor(Math.random() * 3)]); cardEl.append(f); setTimeout(() => f.remove(), 950); }
     else { try { navigator.vibrate && navigator.vibrate(60); } catch (e) {} } }
   const fb = $("fb"); fb.className = "feedback show " + (ok ? "ok" : "ko");
-  const corr = !ok && !!s.practice, lbl = el => el ? (el.querySelector("span:not(.k)") || el).innerText.split("\n")[0].trim() : "";
+  const corr = !ok, lbl = el => el ? (el.querySelector("span:not(.k)") || el).innerText.split("\n")[0].trim() : "";
   const mine = btn ? lbl(btn) : (($("typein") || {}).value || "").trim() || "(rien)", goodTxt = c.type === "type" ? c.answer : lbl(document.querySelector('.choice[data-ok="1"]'));
-  if (corr) (s.misses = s.misses || []).push({ q: c.listen ? "🔊 " + c.listen : c.prompt, mine, good: goodTxt, reveal: c.reveal });
+  if (corr && s.practice) (s.misses = s.misses || []).push({ q: c.listen ? "🔊 " + c.listen : c.prompt, mine, good: goodTxt, reveal: c.reveal });
   fb.replaceChildren(h("div", { style: "display:flex;gap:10px;align-items:center" }, h("div", { style: "flex:1;min-width:0" }, h("div", { class: "t" }, ok ? "Bien joué !" : corr ? "Correction" : "Pas tout à fait."),
       corr ? h("div", { class: "corr" }, h("div", {}, h("span", {}, "Ta réponse"), h("b", { class: "jp ko" }, "✗ " + mine)), h("div", {}, h("span", {}, "Bonne réponse"), h("b", { class: "jp ok" }, "✓ " + goodTxt))) : null,
       h("div", { class: "jp" }, c.reveal)), c.speak ? audioBtn(c.speak) : null),
@@ -1562,7 +1562,7 @@ function answer(ok, btn) {
   $("bar").style.width = Math.round(100 * s.done / (s.done + s.queue.length)) + "%";
   const isPhrase = ITEMS[c.id].cat === "phrase";
   s.adv = { ms: (ok ? ADV_OK : ADV_KO) + (isPhrase ? 1500 : 0), left: 0, t0: now(), paused: false }; s.adv.left = s.adv.ms;
-  if (corr) { s.adv.paused = true; const l2 = $("advlbl"); if (l2) l2.textContent = "En pause pendant la correction · touche Suivant quand c’est bon"; setTimeout(() => fb.scrollIntoView({ block: "nearest", behavior: "smooth" }), 60); }
+  if (corr && s.practice) { s.adv.paused = true; const l2 = $("advlbl"); if (l2) l2.textContent = "En pause pendant la correction · touche Suivant quand c’est bon"; setTimeout(() => fb.scrollIntoView({ block: "nearest", behavior: "smooth" }), 60); }
   else runAdv();
   $("next") && $("next").focus({ preventScroll: true });
 }
