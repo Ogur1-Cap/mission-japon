@@ -798,7 +798,7 @@ let toastT; const toast = m => { const t = $("toast"); t.textContent = m; t.clas
 
 /* ---------- data ---------- */
 const DEPART = new Date(2027, 1, 18);
-const APP_VERSION = "2.7.4";
+const APP_VERSION = "2.8";
 const CLOUD = !window.claude;
 /* ---------- journal léger (supervision : activité + erreurs, lu par l'alerte bug et le bilan du lundi) ---------- */
 let jrQ = (() => { try { return JSON.parse(localStorage.getItem("mj.jr") || "[]"); } catch (e) { return []; } })(), jrBusy = false; const jrSeen = {};
@@ -1013,23 +1013,86 @@ function updateSync() { const el = $("sync"); if (el && CLOUD) { el.textContent 
   } catch (e) { updateSync(); }
 })();
 
-/* ---------- audio ---------- */
+/* ---------- audio ----------
+   Ordre d'essai pour faire entendre un texte japonais :
+   1) la voix enregistrée de l'appli : un mp3 par texte (dossier audio/, généré par tools/make_audio.py). Marche sur tous les
+      appareils, même sans voix japonaise installée, et hors-ligne une fois l'appli ouverte une fois
+   2) la synthèse de Claude (quand l'appli tourne dans Claude)
+   3) la voix japonaise du navigateur
+   4) sinon un message clair au lieu d'un bouton muet */
+const VOICE_FILES = {"あ":"86f7e437fa","ありがとうございました。またどうぞ！":"9451997c56","ありがとうございました！":"c241c8e144","ありがとうございます":"659b8606e3","い":"042dc4512f","いくらですか？":"be24bd0817","いただきます":"684d90fe18","いらっしゃいませ":"c7f440c730","いらっしゃいませ。":"c99a14351b","いらっしゃいませ。何名様ですか？":"49c4f5892b","いらっしゃいませ！":"d8772dcceb","う":"f89b871af4","え":"58e6b3a414","お":"7a81af3e59","おすすめは何ですか？":"27a3b2d565","お会計をお願いします":"3736899246","お弁当、温めますか？":"1308b54671","お待たせしました。どうぞ。":"9db8f7fae0","お気をつけて。":"f92eaf41ad","お飲み物はいかがですか？":"7524697474","か":"d312cc75dc","が":"f45ebf5045","き":"f4581a4f52","きゃ":"72cf9e7048","きゅ":"b8d792505e","きょ":"7235533954","きれいですね":"50551e9f75","ぎ":"56c5014db8","ぎゃ":"127e46e179","ぎゅ":"cbc4c0e312","ぎょ":"5f344bba3b","く":"da3955c33b","ぐ":"209310c80c","け":"15d5e1d3b9","げ":"aaace14026","こ":"65a7da8f45","こちらが鍵です。カプセルは上の段です。":"a620fdd0aa","こちらへどうぞ。":"3db8753e8d","この電車は東京に行きますか？":"c2d29c76b8","これをください":"d959792579","こんばんは。ご予約のお名前は？":"c985d38b42","ご":"e2d7dd064f","ごちそうさまでした":"42d1168cdc","ご注文はお決まりですか？":"b23fbd4b2b","さ":"3608a6d1a0","ざ":"bdaaa721d8","し":"b4351810e4","しゃ":"97f1678098","しゅ":"f4c97b59a0","しょ":"afb22c771b","じ":"cc5f5ed967","じゃ":"04c6cff98c","じゅ":"b7ff818c91","じょ":"0d80ec86da","す":"8a3a1adc7a","すみません":"9a7f2ee9bc","ず":"5e05b3af6b","せ":"00762ccfa7","ぜ":"8748716dfd","そ":"cd1b646ebd","ぞ":"8b0646c7dd","た":"00a6ba21da","だ":"cdd4f87409","ち":"d6271dc15b","ちゃ":"fef28821de","ちゅ":"ff9dc00402","ちょ":"03d10c8384","つ":"537876f41b","て":"33e9505d12","で":"600ccd1b71","と":"4374aaee24","ど":"eadcd9bd2a","な":"5efb4ac221","に":"560b4058ef","にゃ":"eb1205ccf6","にゅ":"6fe271ffa3","にょ":"dae884905c","ぬ":"459c0bf691","ね":"f60d2a2f79","の":"fd12863535","は":"f9fc27b937","はい、お願いします":"0e2d5a882c","はい、こちらにタッチしてください。":"bcde8b776b","はい、どうぞ。１１番線から出ます。":"7f160b223c","はい、大丈夫です。ごゆっくりどうぞ。":"5d9692e392","ば":"6c0596b8ac","ぱ":"379fc0d529","ひ":"eee13eb95c","ひゃ":"24125d7a2c","ひゅ":"4969e2e98d","ひょ":"f2d3f19745","び":"dd39f73a43","びゃ":"de295269d9","びゅ":"bcd4cbec69","びょ":"06e33fbd62","ぴ":"e8602cc3fe","ぴゃ":"a671f621dd","ぴゅ":"d8292b3034","ぴょ":"f0e835323d","ふ":"c96a89fe7b","ぶ":"8cf8dd40a3","ぷ":"593b976ad2","へ":"30f088ea66","べ":"986b1bc1eb","ぺ":"1db828bcd4","ほ":"9a76a857ad","ほかに何かございますか？":"7bef084428","ぼ":"dc45fe0234","ぽ":"13a5d51391","ま":"1382244e17","み":"3bd7df55e7","みゃ":"f7156e13b2","みゅ":"4548a76682","みょ":"385b736dfb","む":"3d721163d7","め":"b1c1d8736f","も":"6adbae8c89","もう一度お願いします":"92f9e9eba7","や":"84572ef225","ゆ":"5e78479da0","ゆっくり話してください":"ef7780c229","よ":"bd73d35759","ら":"10c26cbfdc","り":"b362adc617","りゃ":"72c4f2dfbb","りゅ":"715e14353a","りょ":"75833260b5","る":"5382655f33","れ":"2a3e467c59","ろ":"551859d644","わ":"d724bf7fb9","を":"7a81af3e59","ん":"fa28ab4e19","ア":"86f7e437fa","イ":"042dc4512f","ウ":"f89b871af4","エ":"58e6b3a414","オ":"7a81af3e59","カ":"d312cc75dc","カードで払えますか？":"74fd1ecc97","ガ":"f45ebf5045","キ":"f4581a4f52","キャ":"72cf9e7048","キュ":"b8d792505e","キョ":"7235533954","ギ":"56c5014db8","ギャ":"127e46e179","ギュ":"cbc4c0e312","ギョ":"5f344bba3b","ク":"da3955c33b","グ":"209310c80c","ケ":"15d5e1d3b9","ゲ":"aaace14026","コ":"65a7da8f45","ゴ":"e2d7dd064f","サ":"3608a6d1a0","ザ":"bdaaa721d8","シ":"b4351810e4","シャ":"97f1678098","シュ":"f4c97b59a0","ショ":"afb22c771b","ジ":"cc5f5ed967","ジャ":"04c6cff98c","ジュ":"b7ff818c91","ジョ":"0d80ec86da","ス":"8a3a1adc7a","ズ":"5e05b3af6b","セ":"00762ccfa7","ゼ":"8748716dfd","ソ":"cd1b646ebd","ゾ":"8b0646c7dd","タ":"00a6ba21da","ダ":"cdd4f87409","チ":"d6271dc15b","チャ":"fef28821de","チュ":"ff9dc00402","チョ":"03d10c8384","ツ":"537876f41b","テ":"33e9505d12","デ":"600ccd1b71","ト":"4374aaee24","トイレはどこですか？":"5b50eee2e9","ド":"eadcd9bd2a","ナ":"5efb4ac221","ニ":"560b4058ef","ニャ":"eb1205ccf6","ニュ":"6fe271ffa3","ニョ":"dae884905c","ヌ":"459c0bf691","ネ":"f60d2a2f79","ノ":"fd12863535","ハ":"f9fc27b937","バ":"6c0596b8ac","バス停はどこですか？":"149bc3d2e7","パ":"379fc0d529","パスポートをお願いします。":"cbc3fa9c56","ヒ":"eee13eb95c","ヒャ":"24125d7a2c","ヒュ":"4969e2e98d","ヒョ":"f2d3f19745","ビ":"dd39f73a43","ビャ":"de295269d9","ビュ":"bcd4cbec69","ビョ":"06e33fbd62","ピ":"e8602cc3fe","ピャ":"a671f621dd","ピュ":"d8292b3034","ピョ":"f0e835323d","フ":"c96a89fe7b","ブ":"8cf8dd40a3","プ":"593b976ad2","ヘ":"30f088ea66","ベ":"986b1bc1eb","ペ":"1db828bcd4","ホ":"9a76a857ad","ボ":"dc45fe0234","ポ":"13a5d51391","マ":"1382244e17","ミ":"3bd7df55e7","ミャ":"f7156e13b2","ミュ":"4548a76682","ミョ":"385b736dfb","ム":"3d721163d7","メ":"b1c1d8736f","モ":"6adbae8c89","ヤ":"84572ef225","ユ":"5e78479da0","ヨ":"bd73d35759","ラ":"10c26cbfdc","リ":"b362adc617","リャ":"72c4f2dfbb","リュ":"715e14353a","リョ":"75833260b5","ル":"5382655f33","レ":"2a3e467c59","ロ":"551859d644","ワ":"d724bf7fb9","ヲ":"7a81af3e59","ン":"fa28ab4e19","一":"26a5cd42bd","一人です":"bb84ed73bc","七":"893a6a6789","万":"01ab867639","三":"c2f2f5b040","乗り換えはどこですか？":"c8e0031d38","乗換":"3ac8c70299","九":"e1c2e67be6","予約しています":"c18b6167b1","二":"560b4058ef","五":"e2d7dd064f","京都":"fbe0f30ba8","人":"5e2716e9c8","今日は富士山が見えますか？":"bb89da5960","何名様ですか？":"998e404005","何番線ですか？":"cf46c27c8e","入口":"d4a67bf009","入場料はいくらですか？":"d7c9a750ae","八":"bbbdce43be","六":"3ae0c3ad4d","円":"b5112b8a7c","写真を撮ってもいいですか？":"c430dfa303","出口":"b26160680c","切符":"b39b82f58e","助けてください":"10bc24bcbe","北":"086409cca4","十":"912a4bf5d0","千":"662e5eca79","南":"73fd2c544b","号車":"23f13d1d64","営業中":"e1a69f722c","四":"24f57f5e46","大丈夫です":"59387beed2","大人":"5f9580fd96","大阪":"d08677ec99","奈良":"015fe519dd","女":"36e9575692","富士山":"ecb5327d48","寒いですね":"d44a937721","寺":"17df18d774","小人":"4dd01d909b","山":"de981e704d","引":"cdeef15b82","押":"6c754fda60","指定席":"0548e348fc","指定席と自由席、どちらにしますか？":"9a3821d928","指定席をお願いします":"781d24f4ce","改札":"866c8f0cae","新幹線":"afddc2b000","日本":"5f346fac18","日本語を少し話します":"4ad8509087","東":"18b132434f","東京":"a2040e1f27","次の駅は何ですか？":"cab450e1a0","水":"e11737d69f","渋谷駅へはどう行けばいいですか？":"85160f331c","温めますか？":"8c58e410d6","温泉はどこですか？":"13609525d5","湯":"5e78479da0","準備中":"ff5d8059d5","無料":"fb7117631f","牛":"2d5199cf22","男":"0dac11e305","番線":"4d1ed7a0c6","百":"46b37771fe","神社":"6e57bed254","禁煙":"56fe55c1bb","税込":"0efecac5e6","窓側と通路側、どちらがいいですか？":"dd8a46407c","肉":"f63c9f3fcb","自由席":"5d0ad0a8e3","英語のメニューはありますか？":"3f1174bee1","荷物を預けられますか？":"e4bbcc793a","袋はいりません":"84d9c219b1","袋はご利用ですか？":"aaae17d40a","西":"6a956b9d1d","豚":"1f0d20c00b","道に迷いました":"7b2385a6b9","金沢":"4b8834620a","金沢までの切符を一枚ください":"ee6a717c2d","非常口":"abc374dde4","駅":"34f74a3481","魚":"dc3d2c3067","鶏":"8ad11c2582","鹿せんべいをください":"7752f9f311","１２００円になります。":"2d67087ede","７０００円です。":"381fea6176","８５０円です。":"1ba6204a67"};
 let tts = null;
 (async () => { try { if (window.claude) tts = await claude.use("tts"); } catch (e) {} })();
-let jaVoice = null;
-const loadVoices = () => { try { jaVoice = speechSynthesis.getVoices().find(v => /^ja/i.test(v.lang)) || null; } catch (e) {} };
-try { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; } catch (e) {}
-async function say(text) {
-  let clean = String(text).replace(/（…）/g, "").trim();
-  if (KANJI_KANA[clean]) clean = KANJI_KANA[clean];
-  if (tts) { try { await tts.speak(clean, { language: "ja", rate: 0.9 }); return; } catch (e) { if (e && e.code === "not_granted") tts = null; } }
-  try {
-    if (!("speechSynthesis" in window)) throw 0;
-    const busy = speechSynthesis.speaking || speechSynthesis.pending; speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(clean); u.lang = "ja-JP"; u.rate = 0.85; if (!jaVoice) loadVoices(); if (jaVoice) u.voice = jaVoice;
-    /* Android Chrome : un speak() juste après cancel() peut rejouer l'ancien mot ou être ignoré, on laisse un court délai */
-    if (busy) setTimeout(() => speechSynthesis.speak(u), 120); else speechSynthesis.speak(u);
-  } catch (e) { toast("Audio indisponible sur cet appareil"); }
+let jaVoice = null, voicesReady = false, lastUtter = null;
+const loadVoices = () => { try { const vs = speechSynthesis.getVoices() || []; if (vs.length) voicesReady = true; jaVoice = vs.find(v => /^ja/i.test(v.lang)) || vs.find(v => /japan|日本/i.test(v.name)) || null; } catch (e) {} };
+try { loadVoices(); speechSynthesis.addEventListener("voiceschanged", loadVoices); } catch (e) { try { speechSynthesis.onvoiceschanged = loadVoices; } catch (e2) {} }
+const SILENT_MP3 = "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAAAAA//OEwAAAAAAAAAAAAEluZm8AAAAPAAAABQAAAqAAbW1tbW1tbW1tbW1tbW1tbW1tbZKSkpKSkpKSkpKSkpKSkpKSkpKStra2tra2tra2tra2tra2tra2trbb29vb29vb29vb29vb29vb29vb2///////////////////////////AAAAAExhdmM2MC4zMQAAAAAAAAAAAAAAACQEUAAAAAAAAAKgvT9A1gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//NExAAAAANIAAAAAExBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMu//NExFMAAANIAAAAADEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMu//NExKYAAANIAAAAADEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NExKwAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NExKwAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV";
+let vEl = null, vTok = 0; const vUrl = {};
+const voiceEl = () => { if (!vEl) { vEl = new Audio(); vEl.preload = "auto"; } return vEl; };
+/* iPhone et iPad : le lecteur débloqué par un premier toucher peut ensuite jouer seul (écoute automatique, scènes) */
+function unlockVoice() {
+  removeEventListener("pointerdown", unlockVoice, true); removeEventListener("keydown", unlockVoice, true);
+  try { const el = voiceEl(); if (el.getAttribute("src")) return; el.src = SILENT_MP3; const p = el.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+}
+addEventListener("pointerdown", unlockVoice, true); addEventListener("keydown", unlockVoice, true);
+const voiceKey = t => VOICE_FILES[t] || VOICE_FILES[t.replace(/[。！？!?、\s]+$/, "")] || null;
+async function voiceUrl(key) {
+  if (vUrl[key]) return vUrl[key];
+  const r = await Promise.race([fetch("audio/" + key + ".mp3"), new Promise((_, no) => setTimeout(() => no(new Error("timeout")), 6000))]);
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  /* lu depuis un blob : évite les soucis de Safari avec les fichiers audio servis par le cache hors-ligne */
+  return (vUrl[key] = URL.createObjectURL(await r.blob()));
+}
+function playFile(key, tok) {
+  return voiceUrl(key).then(url => new Promise(res => {
+    if (tok !== vTok) return res(true); /* un autre son a été demandé entre-temps */
+    const el = voiceEl(); let done = false, t = null;
+    const fin = ok => { if (done) return; done = true; clearTimeout(t); el.onplaying = el.onerror = null; if (!ok) { try { el.pause(); } catch (e) {} } res(ok); };
+    t = setTimeout(() => fin(false), 4000);
+    el.onplaying = () => fin(true); el.onerror = () => fin(false);
+    try { if (window.speechSynthesis && (speechSynthesis.speaking || speechSynthesis.pending)) speechSynthesis.cancel(); } catch (e) {}
+    try { el.pause(); } catch (e) {}
+    el.src = url;
+    try { const p = el.play(); if (p && p.catch) p.catch(() => fin(false)); } catch (e) { fin(false); }
+  })).catch(() => false);
+}
+function speakBrowser(text, tok) {
+  return new Promise(res => {
+    if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") return res(false);
+    let tries = 0;
+    const go = () => {
+      if (tok !== vTok) return res(true);
+      loadVoices();
+      if (!voicesReady && tries++ < 5) return setTimeout(go, 200); /* Chrome charge la liste des voix après coup */
+      if (voicesReady && !jaVoice) return res(false); /* aucune voix japonaise : le navigateur lirait en silence ou avec une voix française */
+      try {
+        const synth = speechSynthesis, busy = synth.speaking || synth.pending; synth.cancel();
+        const u = new SpeechSynthesisUtterance(text); u.lang = "ja-JP"; u.rate = 0.85; if (jaVoice) u.voice = jaVoice;
+        lastUtter = u; /* garder une référence : sinon Chrome peut couper la phrase en route */
+        let done = false; const fin = ok => { if (!done) { done = true; clearTimeout(t); res(ok); } };
+        const t = setTimeout(() => fin(true), 2500);
+        u.onstart = () => fin(true); u.onerror = e => fin(!!(e && /interrupted|canceled/.test(e.error)));
+        const speak = () => { try { synth.resume(); } catch (e) {} synth.speak(u); };
+        /* Android Chrome : un speak() juste après cancel() peut rejouer l'ancien mot ou être ignoré, on laisse un court délai */
+        if (busy) setTimeout(speak, 120); else speak();
+      } catch (e) { res(false); }
+    };
+    go();
+  });
+}
+/* auto = lecture automatique (écoute, scènes) : pas de message si le navigateur la bloque, le bouton reste là */
+async function say(text, auto) {
+  const raw = String(text).replace(/（…）/g, "").trim(); if (!raw) return;
+  const tok = ++vTok;
+  try { if (vEl) vEl.pause(); } catch (e) {}
+  const key = voiceKey(raw);
+  if (key && await playFile(key, tok)) return;
+  if (tok !== vTok) return;
+  const spoken = KANJI_KANA[raw] || raw; /* un kanji seul part dans sa lecture en kana (三 → さん, 四 → よん) */
+  if (tts) { try { await tts.speak(spoken, { language: "ja", rate: 0.9 }); return; } catch (e) { if (e && e.code === "not_granted") tts = null; } }
+  if (tok !== vTok) return;
+  if (await speakBrowser(spoken, tok)) return;
+  if (!auto && tok === vTok) toast("Son indisponible ici : pas de connexion pour charger la voix, ni de voix japonaise sur cet appareil.");
 }
 const audioBtn = (text, big) => h("button", { class: "audio" + (big ? " big" : ""), "aria-label": "Écouter", title: "Écouter", onclick: e => { e.stopPropagation(); say(text); } }, "🔊");
 
@@ -1492,11 +1555,11 @@ function nextCard() {
   const q = session.queue.shift(); const it0 = ITEMS[q.id];
   if (q.first && !q.introDone && box(q.id) === 0 && !(it0.cat === "kana" && levelOf().shortcut)) {
     session.card = { id: q.id, type: "intro", speak: it0.cat === "phrase" ? it0.jp : it0.c, autoplay: true }; session.answered = false;
-    session.pendingIntro = q; render(); window.scrollTo(0, 0); setTimeout(() => say(session.card.speak), 250); return;
+    session.pendingIntro = q; render(); window.scrollTo(0, 0); setTimeout(() => say(session.card.speak, true), 250); return;
   }
   session.card = Object.assign(buildCard(q.id), { first: q.first }); session.answered = false;
   render(); window.scrollTo(0, 0);
-  if (session.card.autoplay) setTimeout(() => say(session.card.speak), 250);
+  if (session.card.autoplay) setTimeout(() => say(session.card.speak, true), 250);
 }
 function finishSession() {
   clearAdv(); const k = todayKey();
@@ -1865,7 +1928,7 @@ function viewRoles() {
   wrap.append(chat);
   if (role.mode === "exam") {
     const st = role.sc.steps[role.step] || [null, "", "", null];
-    if (role.shown !== role.step && st[0]) { role.shown = role.step; role.log.push({ t: "npc", jp: st[0], ro: st[1], fr: st[2] }); setTimeout(() => say(st[0]), 200); return viewRoles(); }
+    if (role.shown !== role.step && st[0]) { role.shown = role.step; role.log.push({ t: "npc", jp: st[0], ro: st[1], fr: st[2] }); setTimeout(() => say(st[0], true), 200); return viewRoles(); }
     if (st[3]) {
       if (!role.order[role.step]) role.order[role.step] = shuffle(st[3].slice());
       wrap.append(h("div", { class: "choices one" }, role.order[role.step].map(o => h("button", { class: "choice long jp", onclick: () => {
@@ -1880,7 +1943,7 @@ function viewRoles() {
     }
   } else if (role.mode === "script") {
     const st = role.sc.steps[role.step];
-    if (role.shown !== role.step) { role.shown = role.step; role.log.push({ t: "npc", jp: st[0], ro: st[1], fr: st[2] }); setTimeout(() => say(st[0]), 200); return viewRoles(); }
+    if (role.shown !== role.step) { role.shown = role.step; role.log.push({ t: "npc", jp: st[0], ro: st[1], fr: st[2] }); setTimeout(() => say(st[0], true), 200); return viewRoles(); }
     if (st[3]) {
       wrap.append(h("div", { class: "choices one" }, st[3].map(o => h("button", { class: "choice long jp", onclick: () => {
         role.log.push({ t: "me", text: o[0], ro: o[1], fr: ANS_FR[o[0]] });
@@ -1933,7 +1996,7 @@ async function claudeTurn(userText) {
     const out = await sample.json(prompt, { modelTier: "default" });
     if (role !== r) return;
     if (out && out.feedback && userText) r.log.push({ t: "note", ok: !!out.feedback.ok, text: (out.feedback.ok ? "✓ " : "✗ ") + String(out.feedback.note || ""), better: out.feedback.better_jp ? String(out.feedback.better_jp) : "", betterRo: out.feedback.better_romaji ? String(out.feedback.better_romaji) : "" });
-    if (out && out.npc && out.npc.jp) { r.log.push({ t: "npc", jp: String(out.npc.jp), kana: String(out.npc.kana || ""), ro: String(out.npc.romaji || ""), fr: String(out.npc.fr || "") }); say(String(out.npc.jp)); }
+    if (out && out.npc && out.npc.jp) { r.log.push({ t: "npc", jp: String(out.npc.jp), kana: String(out.npc.kana || ""), ro: String(out.npc.romaji || ""), fr: String(out.npc.fr || "") }); say(String(out.npc.jp), true); }
     r.done = !!(out && out.done); r.turns++;
   } catch (e) {
     if (role !== r) return;
