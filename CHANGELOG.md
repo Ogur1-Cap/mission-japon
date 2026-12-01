@@ -1,5 +1,12 @@
 # Journal des versions
 
+## 2.8 · 1er décembre 2026
+- **Le son marche sur tous les appareils** : jusqu'ici, le bouton 🔊 dépendait uniquement de la voix japonaise du navigateur. Sans elle (Firefox, beaucoup de PC Windows, certains Android), il ne se passait rien. L'appli a maintenant sa propre voix enregistrée : les 327 textes qu'elle peut lire (kana, kanji, phrases, répliques des scènes) ont chacun leur fichier son
+- La voix dit exactement la lecture affichée en rōmaji (三 « san », 四 « yon », 850 円 « happyaku gojū en »…). Chaque phrase a été vérifiée avec un logiciel de dictée japonais
+- Les sons sont gardés sur le téléphone : ils marchent aussi hors-ligne après la première ouverture
+- Sur iPhone, l'écoute automatique (exercices « écoute », scènes) part bien toute seule après le premier toucher
+- Si un son ne peut vraiment pas être joué (texte inventé par la conversation libre, sans voix japonaise ni connexion), un message le dit au lieu d'un bouton muet
+
 ## 2.7.4 · 29 novembre 2026
 - **La bonne réponse s’affiche toujours après une erreur** : dans « Katakana / Hiragana · écris la lecture », une faute affichait seulement « Pas tout à fait. » sans la réponse. Maintenant, après chaque erreur de la leçon du jour (tous les types d’exercice), l’appli montre ta réponse, la bonne réponse et le kana avec sa lecture, plus le bouton son
 

@@ -3,7 +3,7 @@
 Usage: python3 tools/build.py
 Reads app/source.html and writes index.html, manifest, service worker and icons.
 """
-import json, pathlib, re
+import hashlib, json, pathlib, re
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -49,7 +49,10 @@ manifest = {
         {"src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}]}
 (ROOT / "manifest.webmanifest").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
 
+audio = sorted("audio/" + f.name for f in (ROOT / "audio").glob("*.mp3")) if (ROOT / "audio").exists() else []
+audio_v = hashlib.sha1(b"".join((ROOT / a).read_bytes() for a in audio)).hexdigest()[:8]
 sw = (ROOT / "tools" / "sw.template.js").read_text(encoding="utf-8").replace("__VERSION__", version)
+sw = sw.replace("__AUDIO_V__", audio_v).replace("__AUDIO__", json.dumps(audio))
 (ROOT / "sw.js").write_text(sw, encoding="utf-8")
 
 font_path = "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc"
